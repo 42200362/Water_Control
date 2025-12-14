@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DoctorX - Garden</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #e5e7eb; min-height: 100vh; zoom: 0.61;
+        background-color: #020617;
+        background-size: cover; background-position: center;
+        background-attachment: fixed; background-repeat: no-repeat;
+      }
+      .app-shell { display:flex; min-height:100vh; }
+
+      .sidebar {
+        width: 350px; background: rgba(0,0,0,0.35);
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        padding: 22px 20px; display:flex; flex-direction:column; gap:20px;
+        border-right: 1px solid rgba(15,23,42,0.7);
+        box-shadow: 4px 0 25px rgba(0,0,0,0.5);
+      }
+      .sidebar-brand {
+        display:flex; align-items:center; gap:17px;
+        padding:30px 32px; border-radius:16px;
+        background: radial-gradient(circle at top left, #22c55e55, #0f172a 60%);
+      }
+      .sidebar-brand-icon {
+        width:80px; height:80px; flex:0 0 80px; aspect-ratio:1/1;
+        border-radius:100%; background:#0f172a; display:flex;
+        align-items:center; justify-content:center; overflow:hidden; padding:0;
+      }
+      .sidebar-brand-icon img { width:100%; height:100%; object-fit:cover; border-radius:100%; display:block; }
+      .sidebar-brand-text-main { font-size:25px; font-weight:700; }
+      .sidebar-brand-text-sub { font-size:15px; color:#9ca3af; }
+
+      .sidebar-nav { flex:1; display:flex; flex-direction:column; margin-top:4px; gap:50px; justify-content:flex-start; }
+      .nav-label-heading { font-size:30px; letter-spacing:10px; text-transform:uppercase; color:#6b7280; padding:0 4px 4px; }
+      .nav-item {
+        width:100%; border:none; border-radius:14px; padding:12px 16px; min-height:54px;
+        display:flex; align-items:center; gap:12px; font-size:14px; font-weight:500;
+        color:#cbd5f5; background:transparent; cursor:pointer;
+        transition: background 0.15s ease, transform 0.1s ease;
+      }
+      .nav-item:hover { background: rgba(148,163,184,0.12); transform: translateY(-1px); }
+      .nav-item.active { background: linear-gradient(90deg, #22d3ee, #22c55e); color:#0f172a; box-shadow:0 10px 24px rgba(34,211,238,0.45); }
+      .nav-icon {
+        width:34px; height:34px; border-radius:999px; background: rgba(15,23,42,0.9);
+        display:flex; align-items:center; justify-content:center; font-size:30px; flex-shrink:0;
+      }
+      .nav-item.active .nav-icon { background: rgba(15,23,42,0.1); }
+      .nav-text-main { font-size:25px; }
+      .nav-text-sub { font-size:20px; color:#9ca3af; }
+      .nav-item.active .nav-text-sub { color:#0f172a; }
+
+      .main-area { flex:1; padding:22px 26px 32px; display:flex; flex-direction:column; gap:20px; }
+      .main-header {
+        display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;
+        padding:14px 18px; border-radius:18px; background: rgba(15,23,42,0.75);
+        box-shadow:0 18px 40px rgba(15,23,42,0.7);
+      }
+      .main-title { font-size:40px; font-weight:700; }
+      .main-subtitle { font-size:20px; color:#9ca3af; margin-top:4px; }
+
+      .user-box { display:flex; align-items:center; gap:10px; background: rgba(15,23,42,0.7); padding:6px 10px; border-radius:999px; }
+      .user-name-pill { padding:10px 15px; border-radius:999px; background: rgba(55,65,81,0.8); font-size:15px; }
+      .btn-logout {
+        border:none; border-radius:999px; padding:15px 40px; font-size:20px; font-weight:600;
+        cursor:pointer; background:#ef4444; color:#fee2e2;
+        box-shadow:0 6px 14px rgba(248,113,113,0.4);
+        transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+      }
+      .btn-logout:hover { transform: translateY(-1px); box-shadow:0 10px 22px rgba(248,113,113,0.6); background:#dc2626; }
+
+      .garden-sim { margin-top:-20px; width:100%; flex:1; display:flex; }
+      .garden-sim-card {
+        position:relative; width:100%; max-width:100%; min-height: calc(100vh - 170px);
+        margin:0; border-radius:24px; padding:28px 32px;
+        display:flex; align-items:flex-start; justify-content:flex-start;
+        background-position:center; background-size:cover; background-repeat:no-repeat;
+        box-shadow:0 20px 45px rgba(15,23,42,0.7); overflow:hidden;
+        image-rendering:-webkit-optimize-contrast; image-rendering: crisp-edges;
+      }
+      .garden-sim-card::before {
+        content:""; position:absolute; inset:0;
+        background: radial-gradient(circle at 140px 50%,
+          rgba(15,23,42,0.65) 0%,
+          rgba(15,23,42,0.35) 22%,
+          rgba(15,23,42,0) 50%);
+        pointer-events:none;
+      }
+      .garden-sim-left {
+        position:relative;
+        z-index:1;
+        max-width:920px;
+        display:flex;
+        flex-direction:column;
+        gap:80px;
+      }
+
+      .sim-summary-boxes { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+      .sim-summary-box {
+        background: rgba(255,255,255,0.12);
+        border: 1px solid rgba(148,163,184,0.8);
+        border-radius:18px; padding:10px 14px; backdrop-filter: blur(6px);
+      }
+      .sim-summary-title { font-size:13px; color:#d1d5db; margin-bottom:4px; }
+      .sim-summary-value { font-size:20px; font-weight:600; }
+
+      .sim-actions{
+        margin-top: 12px;
+        display:flex;
+        gap:12px;
+        align-items:center;
+        flex-wrap: wrap;
+      }
+      .sim-btn{
+        border:none;
+        cursor:pointer;
+        padding: 12px 16px;
+        border-radius: 14px;
+        font-weight: 800;
+        font-size: 18px;
+        color:#0f172a;
+        background: linear-gradient(90deg, #22d3ee, #22c55e);
+        box-shadow: 0 10px 24px rgba(34, 211, 238, 0.35);
+        transition: transform 0.08s ease;
+      }
+      .sim-btn:hover{ transform: translateY(-1px); }
+      .sim-btn:active{ transform: translateY(0px); }
+      .sim-btn-danger{
+        background: linear-gradient(90deg, #fb7185, #ef4444);
+        box-shadow: 0 10px 24px rgba(239, 68, 68, 0.25);
+        color: white;
+      }
+      .sim-demo-msg{
+        min-height: 18px;
+        font-size: 14px;
+        color:#e5e7eb;
+        opacity: 0.9;
+      }
+
+      #section-personal { width:100%; }
+      .personal-card {
+        width:100%; max-width:900px; background: rgba(15,23,42,0.75);
+        border: 1px solid rgba(148,163,184,0.25);
+        border-radius:24px; padding:22px;
+        box-shadow:0 20px 45px rgba(15,23,42,0.7);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      }
+      .personal-title { font-size:28px; font-weight:700; margin-bottom:14px; }
+      .profile-grid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+      .profile-item {
+        background: rgba(255,255,255,0.06);
+        border:1px solid rgba(148,163,184,0.2);
+        border-radius:16px; padding:12px 14px;
+      }
+      .profile-label { font-size:14px; color:#9ca3af; margin-bottom:6px; }
+      .profile-value { font-size:18px; font-weight:600; color:#e5e7eb; word-break: break-word; }
+
+      .profile-input {
+        width:100%;
+        padding:10px 12px;
+        border-radius:14px;
+        border: 1px solid rgba(148,163,184,0.3);
+        background: rgba(2,6,23,0.55);
+        color:#e5e7eb;
+        outline:none;
+        font-size:16px;
+      }
+      .profile-input:focus {
+        border-color: rgba(34,211,238,0.8);
+        box-shadow: 0 0 0 3px rgba(34,211,238,0.18);
+      }
+
+      .personal-actions { margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap: wrap; }
+      .save-btn {
+        border:none; border-radius:999px;
+        padding:12px 18px; font-size:16px; font-weight:800; cursor:pointer;
+        background: linear-gradient(90deg, #22d3ee, #22c55e);
+        color:#0f172a;
+        box-shadow: 0 10px 24px rgba(34,211,238,0.35);
+      }
+      .save-msg { min-height:20px; font-size:14px; color:#e5e7eb; opacity:0.9; }
+
+      .personal-divider { height:1px; background: rgba(148,163,184,0.25); margin:18px 0; }
+
+      .pw-form { display:flex; flex-direction:column; gap:10px; max-width:520px; }
+      .pw-label { font-size:14px; color:#cbd5f5; }
+      .pw-input {
+        width:100%; padding:12px 14px; border-radius:14px;
+        border: 1px solid rgba(148,163,184,0.3);
+        background: rgba(2,6,23,0.55);
+        color:#e5e7eb; outline:none; font-size:16px;
+      }
+      .pw-input:focus {
+        border-color: rgba(34,211,238,0.8);
+        box-shadow: 0 0 0 3px rgba(34,211,238,0.18);
+      }
+      .pw-btn {
+        margin-top:8px; border:none; border-radius:999px;
+        padding:12px 18px; font-size:16px; font-weight:700; cursor:pointer;
+        background: linear-gradient(90deg, #22d3ee, #22c55e);
+        color:#0f172a; box-shadow: 0 10px 24px rgba(34,211,238,0.35);
+      }
+      .pw-msg { min-height:20px; font-size:14px; color:#e5e7eb; opacity:0.9; }
+
+      @media (max-width:900px) {
+        .garden-sim-card { flex-direction:column; min-height:0; }
+        .profile-grid { grid-template-columns: 1fr; }
+      }
+
+      .realtime-clock {
+        position: fixed; bottom: 10px; right: 20px; z-index: 50;
+        padding: 20px 40px; border-radius: 999px;
+        background: rgba(15,23,42,0.85); color:#e5e7eb;
+        font-size:25px; font-weight:500;
+        box-shadow:0 10px 24px rgba(15,23,42,0.8);
+        backdrop-filter: blur(10px);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-icon">
+            <img src="/static/doctorx_logo.png" alt="DoctorX Logo" />
+          </div>
+          <div>
+            <div class="sidebar-brand-text-main">IoT Drinking Tracker</div>
+            <div class="sidebar-brand-text-sub">Drink · Grow · Repeat</div>
+          </div>
+        </div>
+
+        <div class="sidebar-nav">
+          <div class="nav-label-heading">MENU</div>
+
+          <button class="nav-item active" data-section="garden">
+            <div class="nav-icon">🏡</div>
+            <div>
+              <div class="nav-text-main">Garden</div>
+              <div class="nav-text-sub">Tổng quan cây & nước</div>
+            </div>
+          </button>
+
+          <!-- Achievements + Shop đã bị loại bỏ -->
+
+          <button class="nav-item" data-section="activities">
+            <div class="nav-icon">📋</div>
+            <div>
+              <div class="nav-text-main">Activities</div>
+              <div class="nav-text-sub">Nhật ký uống nước</div>
+            </div>
+          </button>
+
+          <button class="nav-item" data-section="personal">
+            <div class="nav-icon">👤</div>
+            <div>
+              <div class="nav-text-main">Personal</div>
+              <div class="nav-text-sub">Thông tin & cài đặt</div>
+            </div>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="main-header">
+          <div>
+            <div class="main-title" id="main-title">Garden</div>
+            <div class="main-subtitle" id="main-subtitle">
+              Theo dõi lượng nước uống hằng ngày và sức khỏe của cây.
+            </div>
+          </div>
+
+          <div class="user-box">
+            <span class="user-name-pill" id="user-pill">user</span>
+            <button id="btn-logout" class="btn-logout">Đăng xuất</button>
+          </div>
+        </header>
+
+        <section class="garden-sim" id="section-garden">
+          <div class="garden-sim-card" id="sim-bg">
+            <div class="garden-sim-left">
+              <div class="sim-summary-boxes">
+                <div class="sim-summary-box">
+                  <div class="sim-summary-title">Đã uống</div>
+                  <div class="sim-summary-value">
+                    <span id="sim-water-ml">0</span> ml
+                  </div>
+                </div>
+
+                <div class="sim-summary-box">
+                  <div class="sim-summary-title">Trạng thái cây</div>
+                  <div class="sim-summary-value" id="sim-status-text">Khô héo</div>
+                </div>
+
+                <div class="sim-summary-box">
+                  <div class="sim-summary-title">Số ngày đã thực hiện</div>
+                  <div class="sim-summary-value">
+                    <span id="sim-days">0</span> ngày
+                  </div>
+                </div>
+              </div>
+
+              <!-- DEMO: +200ml / Reset -->
+              <div class="sim-actions">
+                <button class="sim-btn" id="btn-add-200">+200ml</button>
+                <button class="sim-btn sim-btn-danger" id="btn-reset-today">Reset hôm nay</button>
+              </div>
+              <div class="sim-demo-msg" id="sim-demo-msg"></div>
+
+              <!-- CAMERA STREAM -->
+              <div class="sim-summary-box" style="padding:12px 14px;">
+                <div class="sim-summary-title">Live Camera (ngrok stream)</div>
+                <div id="cam-note" style="font-size:14px; color:#cbd5f5; margin-bottom:10px;">
+                  Chưa cấu hình ngrok URL. Vào Personal để dán link.
+                </div>
+
+                <img id="cam-stream" alt="Camera stream"
+                     style="width: 420px;
+                     max-width: 100%;
+                     border-radius: 16px;
+                     border: 1px solid rgba(148,163,184,0.25);" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PERSONAL -->
+        <section id="section-personal" style="display:none;">
+          <div class="personal-card">
+            <div class="personal-title">Thông tin tài khoản</div>
+
+            <div class="profile-grid">
+              <div class="profile-item">
+                <div class="profile-label">Email</div>
+                <div class="profile-value" id="p-email">-</div>
+              </div>
+
+              <div class="profile-item">
+                <div class="profile-label">Giới tính</div>
+                <div class="profile-value" id="p-gender">-</div>
+              </div>
+
+              <div class="profile-item">
+                <div class="profile-label">Họ tên</div>
+                <input class="profile-input" id="p-fullname-input" placeholder="Nhập họ và tên" />
+              </div>
+
+              <div class="profile-item">
+                <div class="profile-label">Cân nặng (kg)</div>
+                <input class="profile-input" id="p-weight-input" type="number" step="0.1" min="1" placeholder="VD: 63" />
+              </div>
+
+              <div class="profile-item">
+                <div class="profile-label">Chiều cao (cm)</div>
+                <input class="profile-input" id="p-height-input" type="number" step="0.5" min="1" placeholder="VD: 168" />
+              </div>
+
+              <div class="profile-item">
+                <div class="profile-label">Ngày tạo</div>
+                <div class="profile-value" id="p-created">-</div>
+              </div>
+            </div>
+
+            <div class="personal-actions">
+              <button class="save-btn" id="btn-save-profile">Lưu thay đổi</button>
+              <div class="save-msg" id="profile-msg"></div>
+            </div>
+
+            <div class="personal-divider"></div>
+
+            <div class="personal-title">Camera (ngrok)</div>
+            <div style="max-width: 720px;">
+              <div style="font-size:14px; color:#cbd5f5; margin-bottom:8px;">
+                Dán <b>base URL</b> của ngrok (ví dụ: https://xxxx.ngrok-free.app). Nếu bạn dán kèm <b>/stream</b> cũng được.
+              </div>
+              <input class="profile-input" id="cam-base-url" placeholder="https://xxxx.ngrok-free.app" />
+              <div class="personal-actions" style="margin-top:10px;">
+                <button class="save-btn" id="btn-save-cam-url">Lưu camera URL</button>
+                <div class="save-msg" id="cam-msg"></div>
+              </div>
+            </div>
+
+            <div class="personal-divider"></div>
+
+            <div class="personal-title">Đổi mật khẩu</div>
+
+            <form id="form-change-password" class="pw-form">
+              <label class="pw-label">Mật khẩu hiện tại</label>
+              <input class="pw-input" type="password" id="pw-current" autocomplete="current-password" required />
+
+              <label class="pw-label">Mật khẩu mới</label>
+              <input class="pw-input" type="password" id="pw-new" autocomplete="new-password" minlength="6" required />
+
+              <label class="pw-label">Nhập lại mật khẩu mới</label>
+              <input class="pw-input" type="password" id="pw-confirm" autocomplete="new-password" minlength="6" required />
+
+              <button class="pw-btn" type="submit">Cập nhật mật khẩu</button>
+              <div class="pw-msg" id="pw-msg"></div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="realtime-clock" id="realtime-clock"></div>
+
+    <script>
+      const token = localStorage.getItem("access_token");
+      const userEmail = localStorage.getItem("user_email");
+      if (!token) window.location.href = "/app";
+
+      document.getElementById("user-pill").textContent =
+        userEmail ? userEmail.split("@")[0] : "user";
+
+      document.getElementById("btn-logout").onclick = () => {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("user_email");
+        window.location.href = "/app";
+      };
+
+      const mainTitleEl = document.getElementById("main-title");
+      const mainSubtitleEl = document.getElementById("main-subtitle");
+
+      const sectionGarden = document.getElementById("section-garden");
+      const sectionPersonal = document.getElementById("section-personal");
+
+      function setActiveNav(section) {
+        document.querySelectorAll(".nav-item").forEach((b) => {
+          b.classList.toggle("active", b.dataset.section === section);
+        });
+
+        if (section === "garden") {
+          mainTitleEl.textContent = "Garden";
+          mainSubtitleEl.textContent = "Theo dõi lượng nước uống hằng ngày và sức khỏe của cây.";
+        } else if (section === "personal") {
+          mainTitleEl.textContent = "Personal";
+          mainSubtitleEl.textContent = "Xem & cập nhật thông tin. Đổi mật khẩu.";
+        }
+      }
+
+      async function loadProfile() {
+        try {
+          const res = await fetch("/auth/me", {
+            headers: { Authorization: "Bearer " + token },
+          });
+          if (!res.ok) throw new Error("Không tải được thông tin tài khoản.");
+
+          const u = await res.json();
+
+          document.getElementById("p-email").textContent = u.email || "-";
+          document.getElementById("p-gender").textContent = u.gender || "-";
+          document.getElementById("p-created").textContent = u.created_at
+            ? new Date(u.created_at).toLocaleString("vi-VN")
+            : "-";
+
+          document.getElementById("p-fullname-input").value = u.full_name || "";
+          document.getElementById("p-weight-input").value = (u.weight_kg ?? "");
+          document.getElementById("p-height-input").value = (u.height_cm ?? "");
+
+          document.getElementById("profile-msg").textContent = "";
+        } catch (e) {
+          console.error(e);
+          document.getElementById("profile-msg").textContent = "Không tải được profile.";
+        }
+      }
+
+      async function saveProfile() {
+        const msg = document.getElementById("profile-msg");
+        msg.textContent = "";
+
+        const full_name = (document.getElementById("p-fullname-input").value || "").trim();
+        const weightStr = (document.getElementById("p-weight-input").value || "").trim();
+        const heightStr = (document.getElementById("p-height-input").value || "").trim();
+
+        const payload = {
+          full_name: full_name ? full_name : null,
+          weight_kg: weightStr ? parseFloat(weightStr) : null,
+          height_cm: heightStr ? parseFloat(heightStr) : null,
+        };
+
+        try {
+          const res = await fetch("/auth/me", {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            msg.textContent = (data.detail || "Cập nhật thất bại.");
+            return;
+          }
+
+          msg.textContent = "Đã cập nhật thông tin.";
+          await loadProfile();
+          await updateDashboard();
+        } catch (err) {
+          console.error(err);
+          msg.textContent = "Lỗi mạng khi cập nhật.";
+        }
+      }
+
+      async function loadCameraBaseUrlToInput() {
+        const input = document.getElementById("cam-base-url");
+        const msg = document.getElementById("cam-msg");
+        if (!input) return;
+
+        try {
+          const res = await fetch("/me/camera/base-url", {
+            headers: { Authorization: "Bearer " + token },
+          });
+          const data = await res.json().catch(() => ({}));
+          input.value = data.base_url || "";
+          if (msg) msg.textContent = "";
+        } catch (e) {
+          if (msg) msg.textContent = "Không tải được camera URL.";
+        }
+      }
+
+      async function saveCameraBaseUrlFromInput() {
+        const input = document.getElementById("cam-base-url");
+        const msg = document.getElementById("cam-msg");
+        if (!input) return;
+
+        const raw = (input.value || "").trim();
+        if (!raw) {
+          if (msg) msg.textContent = "Bạn chưa dán ngrok URL.";
+          return;
+        }
+
+        try {
+          const res = await fetch("/me/camera/base-url", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token,
+            },
+            body: JSON.stringify({ base_url: raw }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (msg) msg.textContent = data.detail || "Lưu camera URL thất bại.";
+            return;
+          }
+          if (msg) msg.textContent = "Đã lưu camera URL. Quay lại Garden để xem.";
+          await refreshNgrokStream(true);
+        } catch (e) {
+          if (msg) msg.textContent = "Lỗi mạng khi lưu camera URL.";
+        }
+      }
+
+      function showSection(section) {
+        if (section === "activities") {
+          window.location.href = "/water_detail";
+          return;
+        }
+
+        sectionGarden.style.display = section === "garden" ? "flex" : "none";
+        sectionPersonal.style.display = section === "personal" ? "block" : "none";
+
+        setActiveNav(section);
+
+        if (section === "personal") {
+          loadProfile();
+          loadCameraBaseUrlToInput();
+        }
+        if (section === "garden") {
+          refreshNgrokStream(true);
+        }
+      }
+
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.addEventListener("click", () => showSection(btn.dataset.section));
+      });
+
+      document.getElementById("btn-save-profile").addEventListener("click", (e) => {
+        e.preventDefault();
+        saveProfile();
+      });
+
+      document.getElementById("btn-save-cam-url").addEventListener("click", (e) => {
+        e.preventDefault();
+        saveCameraBaseUrlFromInput();
+      });
+
+      showSection("garden");
+
+      // CHANGE PASSWORD
+      const pwForm = document.getElementById("form-change-password");
+      if (pwForm) {
+        pwForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const msg = document.getElementById("pw-msg");
+          msg.textContent = "";
+
+          const currentPw = document.getElementById("pw-current").value || "";
+          const newPw = document.getElementById("pw-new").value || "";
+          const confirmPw = document.getElementById("pw-confirm").value || "";
+
+          if (newPw !== confirmPw) {
+            msg.textContent = "Mật khẩu mới và xác nhận không khớp.";
+            return;
+          }
+          if (newPw.length < 6) {
+            msg.textContent = "Mật khẩu mới phải từ 6 ký tự trở lên.";
+            return;
+          }
+
+          try {
+            const res = await fetch("/auth/change-password", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({
+                current_password: currentPw,
+                new_password: newPw,
+              }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              msg.textContent = data.detail || "Đổi mật khẩu thất bại.";
+              return;
+            }
+
+            document.getElementById("pw-current").value = "";
+            document.getElementById("pw-new").value = "";
+            document.getElementById("pw-confirm").value = "";
+            msg.textContent = data.message || "Đổi mật khẩu thành công.";
+          } catch (err) {
+            console.error(err);
+            msg.textContent = "Lỗi mạng, thử lại.";
+          }
+        });
+      }
+
+      // DASHBOARD
+      const boxWaterValue = document.getElementById("sim-water-ml");
+      const boxStatusValue = document.getElementById("sim-status-text");
+      const boxDaysValue = document.getElementById("sim-days");
+      const simBg = document.getElementById("sim-bg");
+
+      function getPlantImage(state, slot) {
+        return {
+          dry: `/static/plant_dry_${slot}.png`,
+          growing: `/static/plant_growing_${slot}.png`,
+          healthy: `/static/plant_healthy_${slot}.png`,
+          bloom: `/static/plant_bloom_${slot}.png`,
+        }[state];
+      }
+
+      async function fetchToday() {
+        const res = await fetch("/me/water/summary-today", {
+          headers: { Authorization: "Bearer " + token },
+        });
+        return await res.json();
+      }
+
+      async function fetchHistory() {
+        const res = await fetch("/me/water/history?days=30", {
+          headers: { Authorization: "Bearer " + token },
+        });
+        return await res.json();
+      }
+
+      function computeStreak(days) {
+        let streak = 0;
+        for (const d of days.slice().reverse()) {
+          const target = d.target_ml || d.daily_target_ml || 2000;
+          if (target > 0 && d.total_ml / target >= 0.8) streak++;
+          else break;
+        }
+        return streak;
+      }
+
+      async function updateDashboard() {
+        try {
+          const today = await fetchToday();
+          const history = await fetchHistory();
+
+          const total = today.total_ml || 0;
+          const target = today.target_ml || today.daily_target_ml || 2000;
+
+          boxWaterValue.textContent = `${total} / ${target} ml`;
+
+          const mapping = { dry:"Khô héo", growing:"Phát triển", healthy:"Sống tốt", bloom:"Nở hoa" };
+          boxStatusValue.textContent = mapping[today.plant_state] || "Khô héo";
+          boxDaysValue.textContent = computeStreak(history.days);
+
+          simBg.style.backgroundImage = `url('${getPlantImage(today.plant_state, today.time_slot)}')`;
+        } catch (err) {
+          console.error("Dashboard update error:", err);
+        }
+      }
+
+      // DEMO SIMULATION
+      const demoMsg = document.getElementById("sim-demo-msg");
+
+      async function simulateAdd(amount) {
+        if (demoMsg) demoMsg.textContent = "";
+        try {
+          const res = await fetch(`/me/water/simulate/add?amount=${amount}`, {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (demoMsg) demoMsg.textContent = data.detail || "Mô phỏng thất bại.";
+            return;
+          }
+          if (demoMsg) demoMsg.textContent = `✅ Đã +${amount}ml`;
+          await updateDashboard();
+        } catch (e) {
+          if (demoMsg) demoMsg.textContent = "Lỗi mạng khi mô phỏng.";
+        }
+      }
+
+      async function resetToday() {
+        if (demoMsg) demoMsg.textContent = "";
+        try {
+          const res = await fetch(`/me/water/reset-today`, {
+            method: "POST",
+            headers: { Authorization: "Bearer " + token },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (demoMsg) demoMsg.textContent = data.detail || "Reset thất bại.";
+            return;
+          }
+          if (demoMsg) demoMsg.textContent = `✅ Reset xong (đã xóa ${data.deleted ?? 0} bản ghi)`;
+          await updateDashboard();
+        } catch (e) {
+          if (demoMsg) demoMsg.textContent = "Lỗi mạng khi reset.";
+        }
+      }
+
+      document.getElementById("btn-add-200").onclick = () => simulateAdd(200);
+      document.getElementById("btn-reset-today").onclick = () => resetToday();
+
+      function updateClock() {
+        document.getElementById("realtime-clock").textContent =
+          new Date().toLocaleTimeString("vi-VN", { hour:"2-digit", minute:"2-digit" });
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      function applyDashboardTheme() {
+        const hour = new Date().getHours();
+        let theme = "";
+        if (hour >= 5 && hour < 11) theme = "Morning_v1.png";
+        else if (hour >= 11 && hour < 14) theme = "Lunch_V1.png";
+        else if (hour >= 14 && hour < 18) theme = "Afternoon_V1.png";
+        else theme = "Night_V1.png";
+
+        document.body.style.backgroundImage = `url('/static/${theme}')`;
+        document.body.style.backgroundSize = "cover";
+        document.body.style.backgroundRepeat = "no-repeat";
+        document.body.style.backgroundAttachment = "fixed";
+      }
+      applyDashboardTheme();
+      setInterval(applyDashboardTheme, 10 * 60 * 1000);
+
+      // ============================================================
+      // CAMERA STREAM (fix /stream/stream)
+      // ============================================================
+      function buildStreamUrl(baseUrl) {
+        if (!baseUrl) return "";
+
+        let url = String(baseUrl).trim();
+
+        // bỏ dấu / cuối nếu có
+        url = url.replace(/\/+$/, "");
+
+        // nếu đã có /stream rồi thì không nối thêm
+        if (!url.endsWith("/stream")) url += "/stream";
+
+        // cache-buster để tránh trình duyệt cache
+        url += (url.includes("?") ? "&" : "?") + "cb=" + Date.now();
+
+        return url;
+      }
+
+      let lastCamInput = null;
+
+      async function refreshNgrokStream(forceReload = false) {
+        const img = document.getElementById("cam-stream");
+        const note = document.getElementById("cam-note");
+        if (!img || !note) return;
+
+        try {
+          const res = await fetch("/me/camera/base-url", {
+            headers: { Authorization: "Bearer " + token },
+          });
+          const data = await res.json().catch(() => ({}));
+          const raw = (data.base_url || "").trim();
+
+          if (!raw) {
+            note.textContent = "Chưa cấu hình ngrok URL. Vào Personal để dán link.";
+            img.removeAttribute("src");
+            lastCamInput = null;
+            return;
+          }
+
+          note.textContent = "Đang phát: " + raw;
+
+          // chỉ reload khi lần đầu, hoặc khi URL đổi, hoặc force
+          if (forceReload || lastCamInput !== raw) {
+            lastCamInput = raw;
+            img.src = buildStreamUrl(raw);
+          }
+        } catch (e) {
+          note.textContent = "Lỗi tải camera URL.";
+        }
+      }
+
+      updateDashboard();
+      setInterval(updateDashboard, 15000);
+
+      // camera: lần đầu + mỗi 60s chỉ kiểm tra base_url (không spam)
+      refreshNgrokStream(true);
+      setInterval(() => refreshNgrokStream(false), 60000);
+    </script>
+  </body>
+</html>
